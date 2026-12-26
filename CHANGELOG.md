@@ -1,5 +1,11 @@
 # @hyperse/ts-node
 
+## 1.3.2
+
+### Patch Changes
+
+- [`e123763`](https://github.com/hyperse-io/ts-node/commit/e1237635eeb3590bfe4d4920ffcbb01020bb938d) Thanks [@tianyingchun](https://github.com/tianyingchun)! - fix: harden loader hooks for native addons, dependency resolution, non-TS aliases, import attributes, uncaught exception handlers, encoded file URLs, and tsconfig path-mapping fallback
+
 ## 1.3.1
 
 ### Patch Changes
