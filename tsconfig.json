@@ -9,5 +9,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx"],
-  "exclude": ["e2e/**/*"]
+  "exclude": ["e2e/**/*", "tests/loader/fixture"]
 }

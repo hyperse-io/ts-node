@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 
 const packageTypeCache = new Map<string, 'module' | 'commonjs' | undefined>();
@@ -20,9 +20,12 @@ const readPackageType = (
         : undefined;
     packageTypeCache.set(packageJsonPath, type);
     return type;
-  } catch {
-    packageTypeCache.set(packageJsonPath, undefined);
-    return undefined;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      packageTypeCache.set(packageJsonPath, undefined);
+      return undefined;
+    }
+    throw error;
   }
 };
 
@@ -33,9 +36,11 @@ const findPackageType = (
 
   while (true) {
     const packageJsonPath = join(dir, 'package.json');
-    const type = readPackageType(packageJsonPath);
-    if (type) {
-      return type;
+    if (existsSync(packageJsonPath)) {
+      // The nearest package.json defines the package scope. Node treats a
+      // missing `type` field as CommonJS; never keep walking past it into a
+      // parent project that may declare `"type": "module"`.
+      return readPackageType(packageJsonPath) ?? 'commonjs';
     }
 
     const parent = dirname(dir);
