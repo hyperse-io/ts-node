@@ -1,5 +1,11 @@
 # @hyperse/ts-node
 
+## 1.3.1
+
+### Patch Changes
+
+- [`d3378b6`](https://github.com/hyperse-io/ts-node/commit/d3378b62aca78d09b4cb58d33ea5b15aa8b88d86) Thanks [@tianyingchun](https://github.com/tianyingchun)! - Fix module format detection so it stops at the nearest package.json boundary; packages without an explicit `type` are treated as CommonJS and no longer inherit a parent project's `"type": "module"`.
+
 ## 1.3.0
 
 ### Minor Changes
