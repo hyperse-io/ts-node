@@ -1,5 +1,11 @@
 # @hyperse/ts-node
 
+## 1.3.0
+
+### Minor Changes
+
+- [`a70a243`](https://github.com/hyperse-io/ts-node/commit/a70a243affa157c9aa524d510602ad2a77db1c0f) Thanks [@tianyingchun](https://github.com/tianyingchun)! - Replace `@swc-node/register` with in-process `registerHooks()` and `@swc/core`. Requires Node.js >= 22.15.0.
+
 ## 1.2.0
 
 ### Minor Changes
