@@ -42,7 +42,7 @@ export class HpsSpecifierLoader {
     // resolve specifier to file path
     const resolvedFilePath = pathMatcher(this.specifier, undefined, fileExists);
 
-    // If failed to resolve, fallback to swc-node resolver, just return the specifier.
+    // If path mapping misses, keep the original specifier for the module resolver.
     if (!resolvedFilePath) {
       return this.specifier;
     }

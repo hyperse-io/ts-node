@@ -23,7 +23,7 @@ A TypeScript path alias resolver for Node.js applications that works seamlessly 
 
 - 🔄 Automatic path resolution for both source (`src`) and compiled (`dist`) directories
 - 🎯 Full TypeScript path alias support via `tsconfig.json` with extends and module resolution
-- 🚀 ESM-first design with support for Node.js 20.6+
+- 🚀 ESM-first design with support for Node.js 22.15+
 - 🔧 Zero configuration required - works out of the box
 - 🛠️ Utility functions for dynamic path resolution
 - ✨ Support for TypeScript decorators and metadata reflection
@@ -69,24 +69,13 @@ npm install --save @hyperse/ts-node
 
 ### 2. Usage in ESM Projects
 
-For Node.js 20.6+:
+For Node.js 22.15+:
 
 ```json
 {
   "scripts": {
     "dev": "node --import=@hyperse/ts-node/register ./src/index.ts",
     "start": "node --import=@hyperse/ts-node/register ./dist/index.js"
-  }
-}
-```
-
-For Node.js ≤20.5 (deprecated):
-
-```json
-{
-  "scripts": {
-    "dev": "node --loader @hyperse/ts-node/esm ./src/index.ts",
-    "start": "node --loader @hyperse/ts-node/esm ./dist/index.js"
   }
 }
 ```

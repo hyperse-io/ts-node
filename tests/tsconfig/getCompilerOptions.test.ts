@@ -51,7 +51,7 @@ describe('get compiler options', () => {
     expect(options).toMatchObject({
       module: 'nodenext',
       moduleResolution: 'nodenext',
-      target: 'es2020',
+      target: 'es2023',
     });
   });
 

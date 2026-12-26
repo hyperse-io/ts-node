@@ -1,25 +1,114 @@
-import type { LoadHook, ResolveHook } from 'node:module';
-import { load as loadTs, resolve as resolveTs } from '@swc-node/register/esm';
+import { readFileSync } from 'node:fs';
+import {
+  isBuiltin,
+  type LoadHookSync,
+  type ResolveHookSync,
+} from 'node:module';
+import { dirname, isAbsolute, resolve as resolvePath } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { transformSync } from '@swc/core';
 import { HpsSpecifierLoader } from '../tool/HpsSpecifierLoader.js';
+import { isValidFileUrl } from '../tool/normalizeUrl.js';
+import { resolveExistingFile } from './fileResolve.js';
+import {
+  formatForFile,
+  isNodeModulesPath,
+  isTransformableFile,
+} from './moduleFormat.js';
+import { createSwcOptions } from './swcOptions.js';
 
-export const load: LoadHook = async (url, context, nextLoad) => {
-  return loadTs(url, context, nextLoad);
+const toResolvedUrl = (filePath: string) => {
+  const format = formatForFile(filePath);
+  return {
+    url: pathToFileURL(filePath).href,
+    format,
+    shortCircuit: true as const,
+  };
 };
 
-// Use the ts-node mechanism only if applied
-export const resolve: ResolveHook = async (specifier, context, nextResolve) => {
-  // Try to analyze the specifier using tsconfig paths from the current project or sibling projects in a monorepo.
-  // For example, in a monorepo structure like:
-  //   Project A --> imports from Project B --> imports from Project C
-  // Each project has its own tsconfig.json with paths mappings relative to its root.
-  // The specifier will be resolved against the importing project's tsconfig paths first.
-  const hpsSpecifierLoader = new HpsSpecifierLoader(
+const toFilePath = (specifier: string, parentURL?: string) => {
+  if (isValidFileUrl(specifier)) {
+    return fileURLToPath(specifier);
+  }
+
+  if (isAbsolute(specifier)) {
+    return specifier;
+  }
+
+  if (
+    parentURL &&
+    (specifier.startsWith('./') ||
+      specifier.startsWith('../') ||
+      specifier.startsWith('.\\') ||
+      specifier.startsWith('..\\'))
+  ) {
+    return resolvePath(dirname(fileURLToPath(parentURL)), specifier);
+  }
+
+  return undefined;
+};
+
+export const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
+  if (
+    specifier.startsWith('node:') ||
+    specifier.startsWith('data:') ||
+    isBuiltin(specifier)
+  ) {
+    return nextResolve(specifier, context);
+  }
+
+  // Resolve tsconfig paths against the importing project first.
+  const rewritten = new HpsSpecifierLoader(
     specifier,
     context.parentURL
-  );
-  // First, try to resolve the specifier using tsconfig paths, then fallback to swc-node resolver
-  const resolvedFilePath = hpsSpecifierLoader.resolve();
+  ).resolve();
 
-  // Second, try resolve using swc-node resolver
-  return resolveTs(resolvedFilePath, context, nextResolve);
+  const filePath = toFilePath(rewritten, context.parentURL);
+  if (filePath) {
+    const resolved = resolveExistingFile(filePath);
+    if (resolved) {
+      return toResolvedUrl(resolved);
+    }
+  }
+
+  const result = nextResolve(rewritten, context);
+  if (result.url.startsWith('file:')) {
+    const resolvedPath = fileURLToPath(result.url);
+    if (isTransformableFile(resolvedPath)) {
+      return {
+        ...result,
+        format: formatForFile(resolvedPath),
+        shortCircuit: true,
+      };
+    }
+  }
+
+  return result;
+};
+
+export const load: LoadHookSync = (url, context, nextLoad) => {
+  if (!url.startsWith('file:')) {
+    return nextLoad(url, context);
+  }
+
+  const filename = fileURLToPath(url);
+  if (isNodeModulesPath(filename) || !isTransformableFile(filename)) {
+    return nextLoad(url, context);
+  }
+
+  const format =
+    context.format === 'commonjs' || context.format === 'module'
+      ? context.format
+      : formatForFile(filename) === 'commonjs'
+        ? 'commonjs'
+        : 'module';
+
+  const source = readFileSync(filename, 'utf8');
+  const compiled = transformSync(source, createSwcOptions(filename, format));
+
+  return {
+    format,
+    source: compiled.code,
+    shortCircuit: true,
+  };
 };
