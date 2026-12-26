@@ -1,8 +1,13 @@
+import { getTsconfig } from 'get-tsconfig';
+import { readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import { type CompilerOptions } from '../types/tsconfig.js';
 import {
   TsConfigCompilerOptionsNotFoundError,
   TsConfigFieldsNotFoundError,
+  TsConfigNotFoundError,
 } from './errors/index.js';
+import { parseTsConfigJson } from './parseTsConfigJson.js';
 import { TsConfigLoader } from './TsConfigLoader.js';
 
 // `strictBuiltinIteratorReturn` Built-in iterators are instantiated with a `TReturn` type of undefined instead of `any`.
@@ -53,3 +58,47 @@ export function getCompilerOptions(configPath: string): CompilerOptions {
     verbatimModuleSyntax: false,
   } as CompilerOptions;
 }
+
+export type PathMappingOptions = {
+  baseUrl: string;
+  paths: Record<string, string[]>;
+};
+
+/**
+ * Read `baseUrl` / `paths` for the runtime loader.
+ * Unlike `getCompilerOptions`, this does not require `rootDir` or `outDir`.
+ */
+export function getPathMappingOptions(configPath: string): PathMappingOptions {
+  const resolvedConfigPath = resolve(configPath);
+  const configName = basename(resolvedConfigPath);
+  const tsConfig = getTsconfig(
+    resolvedConfigPath,
+    configName.endsWith('.json') ? configName : undefined
+  );
+
+  if (!tsConfig) {
+    throw new TsConfigNotFoundError();
+  }
+
+  assertValidTsConfigFile(tsConfig.path);
+
+  const compilerOptions = tsConfig.config.compilerOptions ?? {};
+  return {
+    paths: compilerOptions.paths ?? {},
+    baseUrl: normalizeMergedBaseUrl(compilerOptions.baseUrl),
+  };
+}
+
+const assertValidTsConfigFile = (configPath: string) => {
+  try {
+    const parsed = parseTsConfigJson(readFileSync(configPath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('tsconfig root must be an object');
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid tsconfig.json: ${configPath} (${reason})`, {
+      cause: error,
+    });
+  }
+};

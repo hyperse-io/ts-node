@@ -168,9 +168,10 @@ describe('formatForFile', () => {
     );
   });
 
-  it('keeps json and wasm formats independent of package type', () => {
+  it('keeps json, wasm, and native addons independent of package type', () => {
     expect(formatForFile(join(root, 'data.json'))).toBe('json');
     expect(formatForFile(join(root, 'mod.wasm'))).toBe('wasm');
+    expect(formatForFile(join(root, 'native.node'))).toBe('addon');
   });
 
   it('defaults to commonjs when no package.json exists above the file', () => {

@@ -85,6 +85,11 @@ export function createSwcOptions(
           : undefined,
       },
       keepClassNames: true,
+      // SWC removes `with { type: 'json' }` / `assert { ... }` by default,
+      // which breaks native ESM JSON imports in transformed TypeScript files.
+      experimental: {
+        keepImportAssertions: true,
+      },
     },
     module: {
       type: format === 'commonjs' ? 'commonjs' : 'es6',

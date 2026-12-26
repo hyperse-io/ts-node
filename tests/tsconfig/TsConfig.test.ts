@@ -69,4 +69,24 @@ describe('test suites of tsconfig', () => {
       '@tool/*': ['./tool/*'],
     });
   });
+
+  it('reads path mappings without requiring rootDir or outDir', () => {
+    const tsconfig = new TsConfig(
+      join(fixtureCwd, './tsconfig.no-fields.json')
+    );
+    const opts = tsconfig.getPathMappingOptions(fixtureCwd);
+
+    expect(opts.baseUrl).toBe(resolve(fixtureCwd, './'));
+    expect(opts.paths).toEqual({});
+  });
+
+  it('reads path mappings from a tsconfig that contains comments', () => {
+    const tsconfig = new TsConfig(join(fixtureCwd, './tsconfig.01.json'));
+    const opts = tsconfig.getPathMappingOptions(fixtureCwd);
+
+    expect(opts.paths).toMatchObject({
+      '@models/*': ['./models/*'],
+      '@tool/*': ['./tool/*'],
+    });
+  });
 });

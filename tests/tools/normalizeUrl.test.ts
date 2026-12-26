@@ -1,8 +1,14 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { normalizeParentUrl } from '../../src/tool/normalizeUrl.js';
 
 describe('normalizeUrl', () => {
   it('should return the correct parent url for posix platform', () => {
-    vi.stubGlobal('process', { platform: 'posix' });
+    if (process.platform === 'win32') {
+      return;
+    }
 
     const parentUrls: string[] = [
       'file:///Users/tianyingchun/Documents/hyperse-io/ts-node/tests/cli-test-program.ts',
@@ -24,7 +30,10 @@ describe('normalizeUrl', () => {
   });
 
   it('should return the correct parent url for windows platform', () => {
-    vi.stubGlobal('process', { platform: 'win32' });
+    if (process.platform !== 'win32') {
+      return;
+    }
+
     const parentUrls: string[] = [
       'file:///C:/Users/tianyingchun/Documents/hyperse-io/ts-node/tests/cli-test-program.ts',
       'file:///C:/Users/tianyingchun/Documents/hyperse-io/ts-node/src/index.ts',
@@ -38,5 +47,15 @@ describe('normalizeUrl', () => {
     parentUrls.forEach((url, index) => {
       expect(normalizeParentUrl(url)).toBe(expectedUrls[index]);
     });
+  });
+
+  it('decodes percent-encoded file URLs', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ts-node-url-'));
+    try {
+      const filePath = join(root, 'ts node 节点', 'src', 'index.ts');
+      expect(normalizeParentUrl(pathToFileURL(filePath).href)).toBe(filePath);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

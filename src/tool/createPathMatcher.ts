@@ -59,6 +59,7 @@ export function createPathMatcher(
       '.mjs',
       '.jsx',
       '.json',
+      '.node',
     ],
     mainFields: Array<string | string[]> = ['main', 'exports']
   ) => {

@@ -56,9 +56,12 @@ const findPackageType = (
  */
 export function formatForFile(
   filePath: string
-): 'builtin' | 'commonjs' | 'module' | 'json' | 'wasm' {
+): 'addon' | 'builtin' | 'commonjs' | 'module' | 'json' | 'wasm' {
   const ext = extname(filePath).toLowerCase();
 
+  if (ext === '.node') {
+    return 'addon';
+  }
   if (ext === '.json') {
     return 'json';
   }

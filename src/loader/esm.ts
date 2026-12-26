@@ -37,6 +37,7 @@ const toFilePath = (specifier: string, parentURL?: string) => {
 
   if (
     parentURL &&
+    isValidFileUrl(parentURL) &&
     (specifier.startsWith('./') ||
       specifier.startsWith('../') ||
       specifier.startsWith('.\\') ||
@@ -57,6 +58,17 @@ export const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
     return nextResolve(specifier, context);
   }
 
+  // Dependencies inside node_modules must resolve with Node's native rules.
+  // Applying the consumer project's tsconfig paths to them can hijack a
+  // package's own imports (and native addons such as sharp's .node binding).
+  if (
+    context.parentURL &&
+    isValidFileUrl(context.parentURL) &&
+    isNodeModulesPath(fileURLToPath(context.parentURL))
+  ) {
+    return nextResolve(specifier, context);
+  }
+
   // Resolve tsconfig paths against the importing project first.
   const rewritten = new HpsSpecifierLoader(
     specifier,
@@ -67,7 +79,21 @@ export const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
   if (filePath) {
     const resolved = resolveExistingFile(filePath);
     if (resolved) {
-      return toResolvedUrl(resolved);
+      if (isTransformableFile(resolved)) {
+        return toResolvedUrl(resolved);
+      }
+      if (rewritten === specifier) {
+        return nextResolve(specifier, context);
+      }
+      // An alias matched a non-TypeScript file (.json, .node, .js, ...).
+      // Return the URL directly so Node chooses the right loader; do not set
+      // `format: "commonjs"` (that makes Node compile addons as JavaScript)
+      // and do not pass a file URL back to nextResolve (CJS treats it as a
+      // bare package name and fails with MODULE_NOT_FOUND).
+      return {
+        url: pathToFileURL(resolved).href,
+        shortCircuit: true,
+      };
     }
   }
 

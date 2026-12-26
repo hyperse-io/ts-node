@@ -7,12 +7,10 @@ vi.mock('../../src/tsconfig/TsConfig.js', () => {
     this: any,
     _tsConfigPath?: string
   ) {
-    this.getCompilerOptions = (projectCwd = '') => {
+    this.getPathMappingOptions = (projectCwd = '') => {
       const baseUrl = projectCwd || '/project/root';
       return {
         baseUrl,
-        rootDir: baseUrl,
-        outDir: `${baseUrl}/dist`,
         paths: {
           '@utils/*': ['src/utils/*'],
           '@components/*': ['src/components/*'],

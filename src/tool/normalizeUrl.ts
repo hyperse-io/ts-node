@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /**
  * Normalize the parentUrl to the correct path.
  * - `posix`: /Users/tianyingchun/Documents/hyperse-io/ts-node/tests/cli-test-program.ts
@@ -11,14 +13,9 @@ export function normalizeParentUrl(parentUrl: string): string {
   if (!isValidFileUrl(parentUrl)) {
     return parentUrl;
   }
-  const path =
-    process.platform !== 'win32'
-      ? new URL(parentUrl).pathname
-      : new URL(parentUrl).pathname
-          .replace(/^(\\|\/)+/g, '')
-          .replace(/\//g, '\\');
 
-  return path;
+  // fileURLToPath decodes percent-encoding; URL.pathname does not on Node.
+  return fileURLToPath(parentUrl);
 }
 
 export function isValidFileUrl(urlString: string): boolean {

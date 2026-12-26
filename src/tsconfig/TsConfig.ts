@@ -1,5 +1,8 @@
 import { dirname, resolve } from 'node:path';
-import { getCompilerOptions } from './getCompilerOptions.js';
+import {
+  getCompilerOptions,
+  getPathMappingOptions,
+} from './getCompilerOptions.js';
 
 export class TsConfig {
   private tsConfigPath: string;
@@ -35,5 +38,21 @@ export class TsConfig {
     opts.rootDir = resolve(root, opts.rootDir);
     opts.outDir = resolve(root, opts.outDir);
     return opts;
+  }
+
+  /**
+   * Resolve path-mapping options for the runtime loader.
+   * Missing `rootDir` / `outDir` is allowed; those fields are unused for aliases.
+   */
+  getPathMappingOptions(projectCwd?: string) {
+    const opts = getPathMappingOptions(this.tsConfigPath);
+    const root =
+      projectCwd !== undefined && projectCwd !== ''
+        ? projectCwd
+        : dirname(resolve(this.tsConfigPath));
+    return {
+      paths: opts.paths,
+      baseUrl: resolve(root, opts.baseUrl ?? './'),
+    };
   }
 }

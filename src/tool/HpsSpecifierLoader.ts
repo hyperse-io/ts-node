@@ -2,7 +2,7 @@ import { builtinModules, isBuiltin } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { FileExistsSync } from 'tsconfig-paths';
 import { logger } from '../logger.js';
-import { TsConfig } from '../tsconfig/index.js';
+import { TsConfig, TsConfigNotFoundError } from '../tsconfig/index.js';
 import { createPathMatcher } from './createPathMatcher.js';
 import { isValidFileUrl, normalizeParentUrl } from './normalizeUrl.js';
 import { searchProjectDir } from './searchProjectDir.js';
@@ -31,7 +31,19 @@ export class HpsSpecifierLoader {
       return this.specifier;
     }
 
-    const { projectCwd, compilerOptions } = this.constructContext();
+    let projectCwd: string;
+    let compilerOptions: ReturnType<TsConfig['getPathMappingOptions']>;
+    try {
+      ({ projectCwd, compilerOptions } = this.constructContext());
+    } catch (error) {
+      // A missing tsconfig only disables aliases. Damaged or unreadable
+      // configs still throw so `paths` are not dropped silently.
+      if (error instanceof TsConfigNotFoundError) {
+        logger.debug(`skip tsconfig path mapping: ${error.message}`);
+        return this.specifier;
+      }
+      throw error;
+    }
 
     // create tsconfig.json paths based matcher
     const pathMatcher = createPathMatcher(
@@ -58,7 +70,7 @@ export class HpsSpecifierLoader {
     let projectCwd: string | undefined;
 
     // If parentUrl is provided, use it to resolve projectCwd, normally it is a mono repo project.
-    if (this.parentUrl) {
+    if (this.parentUrl && isValidFileUrl(this.parentUrl)) {
       const parentPath = normalizeParentUrl(this.parentUrl);
       projectCwd = searchProjectDir({ cwd: dirname(parentPath) });
     }
@@ -76,7 +88,9 @@ export class HpsSpecifierLoader {
 
     // Get options from tsconfig.json
     const tsconfig = new TsConfig(tsConfigPath);
-    const compilerOptions = tsconfig.getCompilerOptions(dirname(tsConfigPath));
+    const compilerOptions = tsconfig.getPathMappingOptions(
+      dirname(tsConfigPath)
+    );
 
     return {
       projectCwd,

@@ -18,6 +18,7 @@ const BARE_EXTENSIONS = [
   '.mjs',
   '.cjs',
   '.json',
+  '.node',
 ];
 
 const isFile = (filePath: string) => {
